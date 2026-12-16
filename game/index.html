@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHUTTER — the photo is developing: one unfound difference fades every 10 seconds, catch it before it vanishes. 120 levels · 1,140 differences</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #2c2016;
+    display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, serif;
+  }
+  canvas {
+    width: min(100vw, calc(100vh * 1.6));
+    height: auto;
+    aspect-ratio: 1280 / 800;
+    display: block;
+    box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1280" height="800" aria-label="SHUTTER spot the difference game"></canvas>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
