@@ -333,31 +333,23 @@ function stagedSave(uptoLevel) {
 function stageShot(game, shot) {
   game.frozen = true;
   if (shot === 'cover') {
-    // Final-oriented cover: Festival Square is the most saturated place in
-    // the album (warm sky, teal accents), and the fading target is staged
-    // near the panel centre so its frame, ring and FADING label sit fully
-    // inside the scene at judge-thumbnail size instead of clipping the edge.
-    game.save = stagedSave(85);
-    game.startLevel(86, 'campaign'); // Festival Square, 11 differences
+    game.save = stagedSave(51);
+    game.startLevel(52, 'campaign'); // Seaside Pier, 9 differences, blue against the tea house
     const diffs = game.scene.differences;
-    const cx = PANEL_W * 0.5, cy = PANEL_H * 0.42;
-    const target = diffs
-      .filter((d) => d.kind !== 'missing' && d.x > 100 && d.x < PANEL_W - 100 && d.y > 110 && d.y < PANEL_H - 110)
-      .sort((a, b) => ((a.x - cx) ** 2 + (a.y - cy) ** 2) - ((b.x - cx) ** 2 + (b.y - cy) ** 2))[0]
-      || diffs.find((d) => d.kind !== 'missing');
+    const target = diffs.find((d) => d.kind !== 'missing');
     game.shutter.target = target;
     target.fadeStage = 1;
     game.shutter.stepTimer = 6; // 4s left on the ring
     let found = 0;
     for (const d of diffs) {
-      if (d !== target && found < 5) { d.found = true; d.foundAt = 12 + found * 11; found++; }
+      if (d !== target && found < 4) { d.found = true; d.foundAt = 12 + found * 11; found++; }
     }
-    game.combo = 5; game.comboMax = 5;
-    game.score = 1850; game.elapsed = 63; game.hints = 2;
-    game.shutter.caught = 3; game.shutter.ghosted = 0;
+    game.combo = 4; game.comboMax = 4;
+    game.score = 1450; game.elapsed = 63; game.hints = 2;
+    game.shutter.caught = 2; game.shutter.ghosted = 0;
   } else if (shot === 'fade') {
-    game.save = stagedSave(17);
-    game.startLevel(18, 'campaign'); // Harbor Dawn, 7 differences, saturated orange/teal
+    game.save = stagedSave(23);
+    game.startLevel(24, 'campaign'); // Tea House, 7 differences
     game.fadeGuide = true;
     const visible = game.scene.differences.filter((d) => d.kind !== 'missing');
     const [clear, pale, ghost] = visible;
