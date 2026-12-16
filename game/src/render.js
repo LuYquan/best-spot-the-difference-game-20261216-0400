@@ -1,0 +1,271 @@
+// Scene rendering: layered backdrop (sky gradient, silhouette skyline, ground
+// bands, shelf lines, string lights) under the prop lattice, then the game
+// markers — green rings on finds, the dashed ghost frame + fade ring +
+// FADING label on the difference the shutter is currently eating.
+
+import { PANEL_W, PANEL_H } from './generator.js';
+import { PALETTES, drawSprite } from './objects.js';
+import { FADE_STAGES } from './shutter.js';
+
+export const THEME = {
+  paper: '#f3e9d2',
+  paperDark: '#e6d5b3',
+  ink: '#123c3a',
+  inkSoft: '#2c5a56',
+  amber: '#e79b26',
+  amberDark: '#b06f12',
+  red: '#c0392b',
+  green: '#1e9e57',
+  cream: '#fffaf0',
+};
+
+export function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
+}
+
+export function text(c, str, x, y, size, color, align = 'left', weight = 700, font = 'Georgia, serif') {
+  c.font = `${weight} ${size}px ${font}`;
+  c.fillStyle = color;
+  c.textAlign = align;
+  c.textBaseline = 'middle';
+  c.fillText(str, x, y);
+}
+
+// Deterministic backdrop details from a small integer hash, so the left and
+// right panels share the exact same skyline.
+function hash(n) {
+  let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16;
+  return ((x >>> 0) % 1000) / 1000;
+}
+
+function backdrop(c, loc, seed) {
+  const sky = c.createLinearGradient(0, 0, 0, PANEL_H);
+  sky.addColorStop(0, loc.sky[0]);
+  sky.addColorStop(0.62, loc.sky[1]);
+  sky.addColorStop(1, loc.ground);
+  c.fillStyle = sky;
+  c.fillRect(0, 0, PANEL_W, PANEL_H);
+
+  // sun / moon disc with a soft halo
+  const sx = PANEL_W * (0.18 + hash(seed) * 0.6), sy = 74;
+  const halo = c.createRadialGradient(sx, sy, 6, sx, sy, 92);
+  halo.addColorStop(0, 'rgba(255,244,200,0.85)');
+  halo.addColorStop(1, 'rgba(255,244,200,0)');
+  c.fillStyle = halo; c.fillRect(sx - 92, sy - 92, 184, 184);
+  c.beginPath(); c.arc(sx, sy, 30, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(255,248,220,0.95)'; c.fill();
+
+  // silhouette skyline by place type
+  c.fillStyle = loc.band;
+  c.globalAlpha = 0.55;
+  const base = PANEL_H * 0.52;
+  if (loc.silhouette === 'peaks' || loc.silhouette === 'dunes') {
+    c.beginPath(); c.moveTo(0, base);
+    for (let i = 0; i <= 6; i++) {
+      const px = (PANEL_W / 6) * i;
+      const py = base - 60 - hash(seed + i * 7) * (loc.silhouette === 'peaks' ? 150 : 60);
+      c.lineTo(px, py);
+      c.lineTo(px + PANEL_W / 12, base - 20 - hash(seed + i * 13) * 40);
+    }
+    c.lineTo(PANEL_W, base); c.closePath(); c.fill();
+  } else if (loc.silhouette === 'arches') {
+    for (let i = 0; i < 5; i++) {
+      const ax = 30 + i * 122;
+      c.beginPath();
+      c.moveTo(ax, base); c.lineTo(ax, base - 190);
+      c.quadraticCurveTo(ax + 48, base - 260, ax + 96, base - 190);
+      c.lineTo(ax + 96, base); c.lineTo(ax + 78, base); c.lineTo(ax + 78, base - 180);
+      c.quadraticCurveTo(ax + 48, base - 232, ax + 18, base - 180);
+      c.lineTo(ax + 18, base); c.closePath(); c.fill();
+    }
+  } else if (loc.silhouette === 'shelves') {
+    for (let row = 0; row < 3; row++) {
+      const sy2 = 96 + row * 108;
+      c.fillRect(18, sy2 + 62, PANEL_W - 36, 10);
+      for (let i = 0; i < 16; i++) {
+        const bw = 14 + hash(seed + row * 31 + i) * 16;
+        const bh = 38 + hash(seed + row * 57 + i) * 24;
+        c.fillRect(30 + i * 35, sy2 + 62 - bh, bw, bh);
+      }
+    }
+  } else { // houses, stalls, harbor, pier: a rooftops / masts skyline
+    let x = -10;
+    let i = 0;
+    while (x < PANEL_W) {
+      const bw = 64 + hash(seed + i * 3) * 70;
+      const bh = 90 + hash(seed + i * 5) * 130;
+      c.fillRect(x, base - bh, bw, bh);
+      c.beginPath();
+      c.moveTo(x - 6, base - bh); c.lineTo(x + bw / 2, base - bh - 34); c.lineTo(x + bw + 6, base - bh);
+      c.closePath(); c.fill();
+      if (loc.silhouette === 'harbor' || loc.silhouette === 'pier') {
+        c.fillRect(x + bw / 2 - 2, base - bh - 92, 4, 92);
+        c.beginPath();
+        c.moveTo(x + bw / 2 + 4, base - bh - 88);
+        c.lineTo(x + bw / 2 + 4, base - bh - 30);
+        c.lineTo(x + bw / 2 + 34, base - bh - 30);
+        c.closePath(); c.fill();
+      }
+      x += bw + 8; i++;
+    }
+  }
+  c.globalAlpha = 1;
+
+  // ground with plank / paving bands the props stand on
+  const gy = PANEL_H * 0.52;
+  c.fillStyle = loc.ground;
+  c.globalAlpha = 0.82;
+  c.fillRect(0, gy, PANEL_W, PANEL_H - gy);
+  c.globalAlpha = 1;
+  c.strokeStyle = 'rgba(38,28,18,0.18)';
+  c.lineWidth = 2;
+  for (let r = 1; r < 6; r++) {
+    const y = gy + ((PANEL_H - gy) / 6) * r;
+    c.beginPath(); c.moveTo(0, y); c.lineTo(PANEL_W, y); c.stroke();
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = (PANEL_W / 9) * i + hash(seed + i) * 20;
+    c.beginPath(); c.moveTo(x, gy); c.lineTo(x - 26, PANEL_H); c.stroke();
+  }
+
+  // string lights across the top: two sagging swags of warm bulbs
+  for (const [y0, sag] of [[26, 44], [64, 36]]) {
+    c.beginPath();
+    c.moveTo(-6, y0);
+    c.quadraticCurveTo(PANEL_W / 2, y0 + sag * 2, PANEL_W + 6, y0);
+    c.strokeStyle = 'rgba(38,28,18,0.45)'; c.lineWidth = 2; c.stroke();
+    for (let i = 1; i < 14; i++) {
+      const t = i / 14;
+      const bx = -6 + (PANEL_W + 12) * t;
+      const by = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (y0 + sag * 2) + t * t * y0;
+      c.beginPath(); c.arc(bx, by + 7, 5, 0, Math.PI * 2);
+      c.fillStyle = i % 3 ? '#ffd98a' : loc.accent; c.fill();
+      c.beginPath(); c.arc(bx, by + 7, 10, 0, Math.PI * 2);
+      c.fillStyle = 'rgba(255,217,138,0.22)'; c.fill();
+    }
+  }
+}
+
+// Draw one panel. side: 'left' shows the original photo, 'right' the
+// developing copy where differences live and the shutter fades its target.
+export function drawPanel(c, scene, side, shutter, opts = {}) {
+  const { loc, objects, differences } = scene;
+  c.save();
+  roundRect(c, 0, 0, PANEL_W, PANEL_H, 14);
+  c.clip();
+  backdrop(c, loc, scene.seed);
+
+  const diffByHost = new Map(differences.map((d) => [d.hostId, d]));
+  for (const obj of objects) {
+    const diff = diffByHost.get(obj.id);
+    if (side === 'left' || !diff) {
+      drawSprite(c, obj.kind, obj.x, obj.y, obj.s, PALETTES[obj.palette],
+        { flip: obj.flip, detail: obj.detail });
+    } else {
+      const r = diff.right;
+      const alpha = FADE_STAGES[diff.fadeStage].alpha;
+      if (r.missing) {
+        // a vanished prop: only its ghost outline develops, fainter each step
+        if (!diff.found) {
+          c.save();
+          c.globalAlpha = 0.5 * alpha + 0.08;
+          c.setLineDash([6, 6]);
+          c.strokeStyle = THEME.ink; c.lineWidth = 2.5;
+          c.beginPath(); c.arc(obj.x, obj.y, obj.s * 0.95, 0, Math.PI * 2); c.stroke();
+          c.restore();
+        }
+      } else {
+        drawSprite(c, r.kind, r.x, r.y, r.s, PALETTES[r.palette],
+          { flip: r.flip, detail: r.detail, alpha: diff.found ? 1 : alpha });
+        if (!diff.found && diff.fadeStage >= 2) {
+          c.save();
+          c.setLineDash([6, 6]);
+          c.strokeStyle = 'rgba(18,60,58,0.75)'; c.lineWidth = 2.5;
+          c.beginPath(); c.arc(r.x, r.y, r.s * 1.02, 0, Math.PI * 2); c.stroke();
+          c.restore();
+        }
+      }
+    }
+  }
+
+  // found rings on both panels
+  for (const d of differences) {
+    if (!d.found) continue;
+    c.beginPath(); c.arc(d.x, d.y, d.r * 0.92, 0, Math.PI * 2);
+    c.strokeStyle = THEME.green; c.lineWidth = 5; c.stroke();
+    c.beginPath(); c.arc(d.x, d.y, d.r * 0.92, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.6; c.stroke();
+    const bx = d.x + d.r * 0.66, by = d.y - d.r * 0.66;
+    c.beginPath(); c.arc(bx, by, 12, 0, Math.PI * 2);
+    c.fillStyle = THEME.green; c.fill();
+    c.beginPath();
+    c.moveTo(bx - 5.5, by); c.lineTo(bx - 1.5, by + 4.5); c.lineTo(bx + 6, by - 4.5);
+    c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
+  }
+
+  // the fading target marker, right panel only: dashed ghost frame,
+  // circular fade-progress ring and the FADING label, all in-scene
+  if (side === 'right' && shutter && shutter.target && !shutter.target.found && !opts.hideFadingMarker) {
+    const d = shutter.target;
+    const pulse = 1 + Math.sin(opts.now / 240) * 0.04;
+    const R = d.r * 1.28 * pulse;
+    c.save();
+    c.setLineDash([10, 7]);
+    c.strokeStyle = THEME.red; c.lineWidth = 4;
+    roundRect(c, d.x - R, d.y - R, R * 2, R * 2, 12); c.stroke();
+    c.setLineDash([]);
+    // progress ring: amber arc draining as the stage runs out
+    c.beginPath(); c.arc(d.x, d.y, R + 11, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(18,60,58,0.35)'; c.lineWidth = 6; c.stroke();
+    c.beginPath();
+    c.arc(d.x, d.y, R + 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - shutter.progress));
+    c.strokeStyle = THEME.amber; c.lineWidth = 6; c.lineCap = 'round'; c.stroke();
+    // FADING label pill above the frame (below if it would clip)
+    const label = `FADING ${Math.ceil(shutter.secondsLeft)}s`;
+    c.font = '800 19px Georgia, serif';
+    const tw = c.measureText(label).width + 26;
+    const lx = Math.max(6, Math.min(PANEL_W - tw - 6, d.x - tw / 2));
+    const ly = d.y - R - 46 < 6 ? d.y + R + 18 : d.y - R - 46;
+    roundRect(c, lx, ly, tw, 30, 15);
+    c.fillStyle = THEME.red; c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+    text(c, label, lx + tw / 2, ly + 16, 19, '#fff', 'center', 800);
+    c.restore();
+  }
+
+  // hint pulse
+  if (opts.hint && opts.hint.until > opts.now) {
+    const d = opts.hint.difference;
+    const k = 1 + Math.sin(opts.now / 130) * 0.16;
+    c.beginPath(); c.arc(d.x, d.y, d.r * 1.3 * k, 0, Math.PI * 2);
+    c.strokeStyle = THEME.amber; c.lineWidth = 5; c.stroke();
+  }
+
+  // wrong-tap X flash
+  if (opts.wrongFlash && opts.wrongFlash.side === side && opts.wrongFlash.until > opts.now) {
+    const { x, y } = opts.wrongFlash;
+    c.strokeStyle = THEME.red; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(x - 16, y - 16); c.lineTo(x + 16, y + 16);
+    c.moveTo(x + 16, y - 16); c.lineTo(x - 16, y + 16);
+    c.stroke();
+  }
+
+  // warm developing-photo vignette
+  const vg = c.createRadialGradient(PANEL_W / 2, PANEL_H / 2, PANEL_H * 0.42, PANEL_W / 2, PANEL_H / 2, PANEL_H * 0.95);
+  vg.addColorStop(0, 'rgba(90,50,10,0)');
+  vg.addColorStop(1, 'rgba(90,50,10,0.20)');
+  c.fillStyle = vg; c.fillRect(0, 0, PANEL_W, PANEL_H);
+  c.restore();
+
+  // photo-paper frame
+  roundRect(c, 1.5, 1.5, PANEL_W - 3, PANEL_H - 3, 14);
+  c.strokeStyle = THEME.ink; c.lineWidth = 3; c.stroke();
+}
+
+export function formatTime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
