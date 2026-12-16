@@ -265,13 +265,13 @@ class Game {
     c.restore();
     // paired narrative nameplates (precedent: THE ORIGINAL / THE FORGERY)
     for (const [label, ox, align] of [['THE ORIGINAL PRINT', LEFT_PANEL.x, 'left'], ['THE DEVELOPING COPY', RIGHT_PANEL.x, 'right']]) {
-      c.font = '800 16px Verdana, sans-serif';
-      const tw = c.measureText(label).width + 26;
+      c.font = '800 18px Verdana, sans-serif';
+      const tw = c.measureText(label).width + 30;
       const lx = align === 'left' ? ox + 12 : ox + PANEL_W - tw - 12;
-      roundRect(c, lx, LEFT_PANEL.y + PANEL_H - 42, tw, 30, 8);
+      roundRect(c, lx, LEFT_PANEL.y + PANEL_H - 46, tw, 34, 9);
       c.fillStyle = 'rgba(18,60,58,0.88)'; c.fill();
       c.strokeStyle = 'rgba(255,250,240,0.8)'; c.lineWidth = 1.6; c.stroke();
-      text(c, label, lx + tw / 2, LEFT_PANEL.y + PANEL_H - 26, 16, '#fffaf0', 'center', 800, 'Verdana, sans-serif');
+      text(c, label, lx + tw / 2, LEFT_PANEL.y + PANEL_H - 28, 18, '#fffaf0', 'center', 800, 'Verdana, sans-serif');
     }
 
     if (this.fadeGuide) this.drawFadeGuide(now);

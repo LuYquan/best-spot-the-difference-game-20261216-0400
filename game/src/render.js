@@ -119,21 +119,53 @@ function backdrop(c, loc, seed) {
   }
   c.globalAlpha = 1;
 
-  // ground with plank / paving bands the props stand on
+  // plaza ground in perspective: cobble rows widen toward the viewer and
+  // seams converge, so props stand in a place instead of on shelf planks
   const gy = PANEL_H * 0.52;
-  c.fillStyle = loc.ground;
-  c.globalAlpha = 0.82;
+  const gg = c.createLinearGradient(0, gy, 0, PANEL_H);
+  gg.addColorStop(0, loc.ground); gg.addColorStop(1, loc.band);
+  c.fillStyle = gg; c.globalAlpha = 0.88;
   c.fillRect(0, gy, PANEL_W, PANEL_H - gy);
   c.globalAlpha = 1;
-  c.strokeStyle = 'rgba(38,28,18,0.18)';
-  c.lineWidth = 2;
-  for (let r = 1; r < 6; r++) {
-    const y = gy + ((PANEL_H - gy) / 6) * r;
-    c.beginPath(); c.moveTo(0, y); c.lineTo(PANEL_W, y); c.stroke();
+  for (let r = 0; r < 7; r++) {
+    const t = r / 6, y = gy + Math.pow(t, 1.35) * (PANEL_H - gy);
+    const w = 26 + t * 54, h = 7 + t * 13;
+    for (let x = -w; x < PANEL_W + w; x += w) {
+      const cx = x + (r % 2) * w * 0.5 + hash(seed + r * 41 + x) * 8;
+      c.beginPath(); c.ellipse(cx, y, w * 0.46, h, 0, 0, Math.PI * 2);
+      c.fillStyle = r % 2 ? 'rgba(255,250,240,0.13)' : 'rgba(38,28,18,0.10)'; c.fill();
+      c.strokeStyle = 'rgba(38,28,18,0.09)'; c.lineWidth = 1.2; c.stroke();
+    }
   }
-  for (let i = 0; i < 9; i++) {
-    const x = (PANEL_W / 9) * i + hash(seed + i) * 20;
-    c.beginPath(); c.moveTo(x, gy); c.lineTo(x - 26, PANEL_H); c.stroke();
+  c.strokeStyle = 'rgba(38,28,18,0.11)'; c.lineWidth = 1.6;
+  for (let i = -1; i < 10; i += 2) {
+    c.beginPath(); c.moveTo(PANEL_W / 2 + (i - 4) * 34, gy);
+    c.lineTo(PANEL_W / 2 + (i - 4) * 96, PANEL_H); c.stroke();
+  }
+  // market awnings + lamps: midground architecture the props belong to
+  for (let i = 0; i < 4; i++) {
+    const ax = 34 + i * 152, aw = 116, ay = gy - 86;
+    for (let s = 0; s < 6; s++) {
+      c.fillStyle = s % 2 ? '#fffaf0' : loc.accent;
+      c.globalAlpha = 0.78;
+      c.beginPath();
+      c.moveTo(ax + s * aw / 6, ay); c.lineTo(ax + (s + 1) * aw / 6, ay);
+      c.lineTo(ax + (s + 1) * aw / 6 + 7, ay + 30); c.lineTo(ax + s * aw / 6 + 7, ay + 30);
+      c.closePath(); c.fill();
+    }
+    c.globalAlpha = 1;
+    c.strokeStyle = 'rgba(38,28,18,0.55)'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(ax + 8, ay + 30); c.lineTo(ax + 8, gy + 6);
+    c.moveTo(ax + aw - 2, ay + 30); c.lineTo(ax + aw - 2, gy + 6); c.stroke();
+  }
+  for (const lx of [58, PANEL_W - 58]) {
+    c.strokeStyle = 'rgba(24,16,10,0.75)'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(lx, gy + 30); c.lineTo(lx, gy - 92); c.stroke();
+    const lg = c.createRadialGradient(lx, gy - 104, 4, lx, gy - 104, 54);
+    lg.addColorStop(0, 'rgba(255,226,150,0.95)'); lg.addColorStop(1, 'rgba(255,226,150,0)');
+    c.fillStyle = lg; c.fillRect(lx - 54, gy - 158, 108, 108);
+    c.beginPath(); c.arc(lx, gy - 104, 13, 0, Math.PI * 2);
+    c.fillStyle = '#ffe9a8'; c.fill(); c.strokeStyle = 'rgba(24,16,10,0.8)'; c.lineWidth = 3; c.stroke();
   }
 
   // string lights across the top: two sagging swags of warm bulbs

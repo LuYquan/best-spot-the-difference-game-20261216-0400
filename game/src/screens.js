@@ -99,7 +99,7 @@ export function drawResults(c, game, buttons) {
   text(c, deltaTxt, cardX + 40, cardY + 196, 19, r.delta !== undefined && r.delta < 0 ? THEME.green : THEME.inkSoft, 'left', 700);
 
   // bar chart: seconds taken for each difference, best highlighted amber
-  const chartX = cardX + 40, chartY = cardY + 248, chartW = cardW - 80, chartH = 196;
+  const chartX = cardX + 40, chartY = cardY + 238, chartW = cardW - 80, chartH = 168;
   text(c, 'SECONDS PER DIFFERENCE', chartX, chartY - 14, 13, THEME.inkSoft, 'left', 800, 'Verdana, sans-serif');
   const maxV = Math.max(...r.intervals, 1);
   const bw = chartW / r.intervals.length;
@@ -122,16 +122,22 @@ export function drawResults(c, game, buttons) {
     ['Caught before fading', `${r.caught}/${r.total} · ${r.ghosted} ghosted`],
     ['Score', String(r.score)],
   ];
-  let ry = chartY + chartH + 34;
+  let ry = chartY + chartH + 20;
   rows.forEach(([label, value], i) => {
     if (i % 2 === 0) {
-      roundRect(c, cardX + 28, ry - 19, cardW - 56, 38, 8);
+      roundRect(c, cardX + 28, ry - 17, cardW - 56, 34, 8);
       c.fillStyle = '#f6f1e4'; c.fill();
     }
-    text(c, label, cardX + 44, ry, 18, THEME.inkSoft, 'left', 600);
-    text(c, value, cardX + cardW - 44, ry, 19, THEME.ink, 'right', 800, 'Verdana, sans-serif');
-    ry += 42;
+    text(c, label, cardX + 44, ry, 17.5, THEME.inkSoft, 'left', 600);
+    text(c, value, cardX + cardW - 44, ry, 18.5, THEME.ink, 'right', 800, 'Verdana, sans-serif');
+    ry += 34;
   });
+  // darkroom log strip: narrative settlement (precedent forger's log),
+  // not another data row — the print's own record of what faded
+  roundRect(c, cardX + 28, ry - 6, cardW - 56, 36, 9);
+  c.fillStyle = THEME.ink; c.fill();
+  text(c, `Darkroom log — ${r.caught} caught before fading · ${r.ghosted} ghosted · best #${r.bestIdx + 1} in ${r.intervals[r.bestIdx].toFixed(0)}s`,
+    cardX + cardW / 2, ry + 12, 16.5, '#fffaf0', 'center', 700);
 
   button(c, buttons, 'next', cardX + 40, cardY + cardH - 84, cardW - 80, 58,
     r.level >= 120 ? 'Album complete — back to the map' : `Develop level ${r.level + 1} →`,

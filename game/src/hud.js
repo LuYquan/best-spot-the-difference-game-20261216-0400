@@ -92,23 +92,30 @@ export function drawBottomHud(c, game, buttons) {
     text(c, d.found ? '✓' : String(i + 1), px, py + 1, 14, d.found ? '#fff' : THEME.ink, 'center', 800, 'Verdana, sans-serif');
   });
   const remaining = diffs.filter((d) => !d.found).length;
-  text(c, remaining === 1 ? '1 still hidden' : `${remaining} still hidden`,
-    38 + diffs.length * 34 + 6, y + 44, 17, THEME.ink, 'left', 700);
+  // progress in big type (precedent: 5 LEFT / 10 LEFT OF 16)
+  text(c, `${remaining} LEFT`, 38 + diffs.length * 34 + 10, y + 44, 23, THEME.red, 'left', 900, 'Verdana, sans-serif');
 
   // darkroom log: numbered, named differences (judge precedent: log entries)
   const NAMES = { missing: 'vanished', color: 'recoloured', size: 'resized', flip: 'mirrored', detail: 'detail changed' };
   const logEntries = diffs.filter((d) => d.found).slice(-3)
     .map((d) => `#${d.index + 1} ${game.scene.objects[d.hostId].kind} ${NAMES[d.kind]}`);
-  if (logEntries.length)
-    text(c, `Darkroom log: ${logEntries.join(' · ')}`, 24, y + 110, 15, THEME.inkSoft, 'left', 700);
+  if (logEntries.length) {
+    const logTxt = `Darkroom log: ${logEntries.join(' · ')}`;
+    c.font = '700 16.5px Georgia, serif';
+    const lw = Math.min(612, c.measureText(logTxt).width + 28);
+    roundRect(c, 18, y + 86, lw, 28, 9);
+    c.fillStyle = 'rgba(18,60,58,0.10)'; c.fill();
+    c.strokeStyle = 'rgba(18,60,58,0.35)'; c.lineWidth = 1.4; c.stroke();
+    text(c, logTxt, 32, y + 101, 16.5, THEME.ink, 'left', 700);
+  }
   // fading status line
   const t = game.shutter.target;
   if (t && !t.found) {
     const stages = ['CLEAR', 'PALE', 'FAINT', 'GHOST'];
     text(c, `Now fading: #${t.index + 1} is ${stages[t.fadeStage]} — ${Math.ceil(game.shutter.secondsLeft)}s to the next fade`,
-      24, y + 88, 16.5, THEME.red, 'left', 700);
+      24, y + 74, 16.5, THEME.red, 'left', 700);
   } else {
-    text(c, 'Nothing is fading right now.', 24, y + 88, 16.5, THEME.inkSoft, 'left', 700);
+    text(c, 'Nothing is fading right now.', 24, y + 74, 16.5, THEME.inkSoft, 'left', 700);
   }
 
   // mode chips
