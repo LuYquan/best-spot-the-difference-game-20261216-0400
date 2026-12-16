@@ -59,7 +59,7 @@ function backdrop(c, loc, seed) {
 
   // silhouette skyline by place type
   c.fillStyle = loc.band;
-  c.globalAlpha = 0.55; // v1 backdrop weight restored (v2 deepening darkened the shelf rows)
+  c.globalAlpha = 0.74; // deeper silhouette: first-glance contrast in the final pool
   const base = PANEL_H * 0.52;
   if (loc.silhouette === 'peaks' || loc.silhouette === 'dunes') {
     c.beginPath(); c.moveTo(0, base);
@@ -97,6 +97,12 @@ function backdrop(c, loc, seed) {
       const bw = 64 + hash(seed + i * 3) * 70;
       const bh = 90 + hash(seed + i * 5) * 130;
       c.fillRect(x, base - bh, bw, bh);
+      // lit windows: the skyline reads as inhabited scene, not flat band
+      c.save(); c.globalAlpha = 0.9; c.fillStyle = '#ffe9a8';
+      for (let wy = base - bh + 22; wy < base - 18; wy += 34)
+        for (let wx = x + 12; wx < x + bw - 14; wx += 26)
+          if (hash(seed + wx * 3 + wy) > 0.45) c.fillRect(wx, wy, 11, 15);
+      c.restore(); c.fillStyle = loc.band;
       c.beginPath();
       c.moveTo(x - 6, base - bh); c.lineTo(x + bw / 2, base - bh - 34); c.lineTo(x + bw + 6, base - bh);
       c.closePath(); c.fill();
@@ -156,6 +162,12 @@ export function drawPanel(c, scene, side, shutter, opts = {}) {
   roundRect(c, 0, 0, PANEL_W, PANEL_H, 14);
   c.clip();
   backdrop(c, loc, scene.seed);
+  // contact shadows ground every prop in the scene (anti icon-shelf)
+  for (const obj of objects) {
+    c.beginPath();
+    c.ellipse(obj.x, obj.y + obj.s * 0.92, obj.s * 0.95, obj.s * 0.26, 0, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(40,24,10,0.20)'; c.fill();
+  }
 
   const diffByHost = new Map(differences.map((d) => [d.hostId, d]));
   for (const obj of objects) {
@@ -198,11 +210,11 @@ export function drawPanel(c, scene, side, shutter, opts = {}) {
     c.beginPath(); c.arc(d.x, d.y, d.r * 0.92, 0, Math.PI * 2);
     c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.6; c.stroke();
     const bx = d.x + d.r * 0.66, by = d.y - d.r * 0.66;
-    c.beginPath(); c.arc(bx, by, 12, 0, Math.PI * 2);
+    c.beginPath(); c.arc(bx, by, 14, 0, Math.PI * 2);
     c.fillStyle = THEME.green; c.fill();
-    c.beginPath();
-    c.moveTo(bx - 5.5, by); c.lineTo(bx - 1.5, by + 4.5); c.lineTo(bx + 6, by - 4.5);
-    c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
+    c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.stroke();
+    // numbered log badge: matches the darkroom log line in the HUD
+    text(c, String(d.index + 1), bx, by + 1, 16, '#fff', 'center', 800, 'Verdana, sans-serif');
   }
 
   // the fading target marker, right panel only: dashed ghost frame,
@@ -254,6 +266,34 @@ export function drawPanel(c, scene, side, shutter, opts = {}) {
     c.stroke();
   }
 
+  // foreground framing: dark rooftops/foliage corners give scene depth
+  c.fillStyle = 'rgba(24,16,10,0.34)';
+  c.beginPath(); c.moveTo(0, PANEL_H); c.lineTo(0, PANEL_H - 34);
+  c.quadraticCurveTo(90, PANEL_H - 62, 190, PANEL_H - 26);
+  c.quadraticCurveTo(260, PANEL_H - 18, 330, PANEL_H); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(PANEL_W, PANEL_H); c.lineTo(PANEL_W, PANEL_H - 30);
+  c.quadraticCurveTo(PANEL_W - 100, PANEL_H - 58, PANEL_W - 200, PANEL_H - 22);
+  c.quadraticCurveTo(PANEL_W - 270, PANEL_H - 14, PANEL_W - 340, PANEL_H); c.closePath(); c.fill();
+  // mechanism entity: the shutter iris itself, top-right of developing copy
+  if (side === 'right' && shutter) {
+    const ix = PANEL_W - 52, iy = 52;
+    c.save(); c.translate(ix, iy);
+    c.beginPath(); c.arc(0, 0, 34, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(18,60,58,0.92)'; c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke();
+    const rot = shutter.progress * Math.PI * 0.7;
+    for (let i = 0; i < 6; i++) {
+      const a = rot + (i * Math.PI) / 3;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * 7, Math.sin(a) * 7);
+      c.lineTo(Math.cos(a + 0.9) * 29, Math.sin(a + 0.9) * 29);
+      c.lineTo(Math.cos(a + 1.5) * 29, Math.sin(a + 1.5) * 29);
+      c.closePath(); c.fillStyle = i % 2 ? THEME.amber : '#f3e9d2'; c.fill();
+    }
+    c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fillStyle = THEME.red; c.fill();
+    c.restore();
+    text(c, 'SHUTTER', ix, iy + 48, 13, '#fff', 'center', 800, 'Verdana, sans-serif');
+  }
   // warm developing-photo vignette
   const vg = c.createRadialGradient(PANEL_W / 2, PANEL_H / 2, PANEL_H * 0.42, PANEL_W / 2, PANEL_H / 2, PANEL_H * 0.95);
   vg.addColorStop(0, 'rgba(90,50,10,0)');

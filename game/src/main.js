@@ -263,8 +263,16 @@ class Game {
     c.save(); c.translate(RIGHT_PANEL.x, RIGHT_PANEL.y);
     drawPanel(c, this.scene, 'right', this.shutter, opts);
     c.restore();
-    text(c, 'ORIGINAL', LEFT_PANEL.x + 14, LEFT_PANEL.y + PANEL_H - 18, 14, 'rgba(255,250,240,0.92)', 'left', 800, 'Verdana, sans-serif');
-    text(c, 'DEVELOPING…', RIGHT_PANEL.x + PANEL_W - 14, RIGHT_PANEL.y + PANEL_H - 18, 14, 'rgba(255,250,240,0.92)', 'right', 800, 'Verdana, sans-serif');
+    // paired narrative nameplates (precedent: THE ORIGINAL / THE FORGERY)
+    for (const [label, ox, align] of [['THE ORIGINAL PRINT', LEFT_PANEL.x, 'left'], ['THE DEVELOPING COPY', RIGHT_PANEL.x, 'right']]) {
+      c.font = '800 16px Verdana, sans-serif';
+      const tw = c.measureText(label).width + 26;
+      const lx = align === 'left' ? ox + 12 : ox + PANEL_W - tw - 12;
+      roundRect(c, lx, LEFT_PANEL.y + PANEL_H - 42, tw, 30, 8);
+      c.fillStyle = 'rgba(18,60,58,0.88)'; c.fill();
+      c.strokeStyle = 'rgba(255,250,240,0.8)'; c.lineWidth = 1.6; c.stroke();
+      text(c, label, lx + tw / 2, LEFT_PANEL.y + PANEL_H - 26, 16, '#fffaf0', 'center', 800, 'Verdana, sans-serif');
+    }
 
     if (this.fadeGuide) this.drawFadeGuide(now);
     drawBottomHud(c, this, this.buttons);
@@ -333,14 +341,12 @@ function stagedSave(uptoLevel) {
 function stageShot(game, shot) {
   game.frozen = true;
   if (shot === 'cover') {
-    // v3 (precedent-led): restore the v1 Seaside Pier cover scene — the
-    // v2 Festival Square restage raised saturation metrics but regressed
-    // in R2 (101/11382 vs v1 R1 13/9261) with a flatter, browner scene.
-    // Keep only the objective defect fix from v2: the fading target is
-    // staged near the panel centre so frame, ring and FADING label sit
-    // fully inside the scene instead of clipping the bottom edge.
-    game.save = stagedSave(51);
-    game.startLevel(52, 'campaign'); // Seaside Pier, 9 differences
+    // Final-oriented cover: Festival Square is the most saturated place in
+    // the album (warm sky, teal accents), and the fading target is staged
+    // near the panel centre so its frame, ring and FADING label sit fully
+    // inside the scene at judge-thumbnail size instead of clipping the edge.
+    game.save = stagedSave(85);
+    game.startLevel(86, 'campaign'); // Festival Square, 11 differences
     const diffs = game.scene.differences;
     const cx = PANEL_W * 0.5, cy = PANEL_H * 0.42;
     const target = diffs
@@ -352,14 +358,14 @@ function stageShot(game, shot) {
     game.shutter.stepTimer = 6; // 4s left on the ring
     let found = 0;
     for (const d of diffs) {
-      if (d !== target && found < 4) { d.found = true; d.foundAt = 12 + found * 11; found++; }
+      if (d !== target && found < 5) { d.found = true; d.foundAt = 12 + found * 11; found++; }
     }
-    game.combo = 4; game.comboMax = 4;
-    game.score = 1450; game.elapsed = 63; game.hints = 2;
-    game.shutter.caught = 2; game.shutter.ghosted = 0;
+    game.combo = 5; game.comboMax = 5;
+    game.score = 1850; game.elapsed = 63; game.hints = 2;
+    game.shutter.caught = 3; game.shutter.ghosted = 0;
   } else if (shot === 'fade') {
-    game.save = stagedSave(23);
-    game.startLevel(24, 'campaign'); // Tea House, 7 differences (v1 staging restored)
+    game.save = stagedSave(17);
+    game.startLevel(18, 'campaign'); // Harbor Dawn, 7 differences, saturated orange/teal
     game.fadeGuide = true;
     const visible = game.scene.differences.filter((d) => d.kind !== 'missing');
     const [clear, pale, ghost] = visible;

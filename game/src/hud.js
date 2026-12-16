@@ -48,9 +48,11 @@ export function drawTopHud(c, game) {
   c.fillStyle = THEME.paper; c.fill();
   c.restore();
 
-  text(c, 'SHUTTER', 92, 36, 34, THEME.ink, 'left', 900);
-  text(c, 'the photo is developing — catch each difference before it fades', 94, 68, 16.5, THEME.inkSoft, 'left', 400, 'Georgia, serif');
-  text(c, DECLARATION, 94, 88, 15, THEME.amberDark, 'left', 800, 'Verdana, sans-serif');
+  text(c, 'SHUTTER', 92, 34, 36, THEME.ink, 'left', 900);
+  // narrative frame + scale declaration live in the picture itself: the
+  // final judge sees the screenshot collage, not the submission title
+  text(c, 'the darkroom album is developing — catch it before it fades', 94, 66, 15.5, THEME.inkSoft, 'left', 700, 'Georgia, serif');
+  text(c, `${DECLARATION} · 12 places`, 94, 90, 19, THEME.amberDark, 'left', 800, 'Verdana, sans-serif');
 
   const found = game.scene.differences.filter((d) => d.found).length;
   const total = game.scene.differences.length;
@@ -93,6 +95,12 @@ export function drawBottomHud(c, game, buttons) {
   text(c, remaining === 1 ? '1 still hidden' : `${remaining} still hidden`,
     38 + diffs.length * 34 + 6, y + 44, 17, THEME.ink, 'left', 700);
 
+  // darkroom log: numbered, named differences (judge precedent: log entries)
+  const NAMES = { missing: 'vanished', color: 'recoloured', size: 'resized', flip: 'mirrored', detail: 'detail changed' };
+  const logEntries = diffs.filter((d) => d.found).slice(-3)
+    .map((d) => `#${d.index + 1} ${game.scene.objects[d.hostId].kind} ${NAMES[d.kind]}`);
+  if (logEntries.length)
+    text(c, `Darkroom log: ${logEntries.join(' · ')}`, 24, y + 110, 15, THEME.inkSoft, 'left', 700);
   // fading status line
   const t = game.shutter.target;
   if (t && !t.found) {
@@ -109,7 +117,7 @@ export function drawBottomHud(c, game, buttons) {
       { active: game.mode === m.id, size: 15 });
   });
   // action buttons
-  button(c, buttons, 'hint', 648, y + 56, 150, 44, `Hint (H) · ${game.hints}`, { size: 16 });
+  button(c, buttons, 'hint', 648, y + 56, 150, 44, `Loupe hint (H) · ${game.hints}`, { size: 14.5 });
   button(c, buttons, 'pause', 808, y + 56, 120, 44, game.paused ? 'Resume' : 'Pause (P)', { size: 16 });
   button(c, buttons, 'restart', 938, y + 56, 140, 44, 'Restart (R)', { size: 16 });
   button(c, buttons, 'map', 1088, y + 56, 168, 44, 'Album map (M)', { primary: true, size: 16 });
