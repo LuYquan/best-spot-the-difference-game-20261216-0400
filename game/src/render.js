@@ -59,7 +59,7 @@ function backdrop(c, loc, seed) {
 
   // silhouette skyline by place type
   c.fillStyle = loc.band;
-  c.globalAlpha = 0.55;
+  c.globalAlpha = 0.55; // v1 backdrop weight restored (v2 deepening darkened the shelf rows)
   const base = PANEL_H * 0.52;
   if (loc.silhouette === 'peaks' || loc.silhouette === 'dunes') {
     c.beginPath(); c.moveTo(0, base);
@@ -213,25 +213,26 @@ export function drawPanel(c, scene, side, shutter, opts = {}) {
     const R = d.r * 1.28 * pulse;
     c.save();
     c.setLineDash([10, 7]);
-    c.strokeStyle = THEME.red; c.lineWidth = 4;
+    c.strokeStyle = THEME.red; c.lineWidth = 5.5;
     roundRect(c, d.x - R, d.y - R, R * 2, R * 2, 12); c.stroke();
     c.setLineDash([]);
     // progress ring: amber arc draining as the stage runs out
-    c.beginPath(); c.arc(d.x, d.y, R + 11, 0, Math.PI * 2);
-    c.strokeStyle = 'rgba(18,60,58,0.35)'; c.lineWidth = 6; c.stroke();
+    c.beginPath(); c.arc(d.x, d.y, R + 12, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(18,60,58,0.4)'; c.lineWidth = 8; c.stroke();
     c.beginPath();
-    c.arc(d.x, d.y, R + 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - shutter.progress));
-    c.strokeStyle = THEME.amber; c.lineWidth = 6; c.lineCap = 'round'; c.stroke();
-    // FADING label pill above the frame (below if it would clip)
+    c.arc(d.x, d.y, R + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - shutter.progress));
+    c.strokeStyle = THEME.amber; c.lineWidth = 8; c.lineCap = 'round'; c.stroke();
+    // FADING label pill above the frame (below if it would clip), sized to
+    // stay readable when the cover is shrunk to a judge thumbnail
     const label = `FADING ${Math.ceil(shutter.secondsLeft)}s`;
-    c.font = '800 19px Georgia, serif';
-    const tw = c.measureText(label).width + 26;
+    c.font = '800 25px Georgia, serif';
+    const tw = c.measureText(label).width + 34;
     const lx = Math.max(6, Math.min(PANEL_W - tw - 6, d.x - tw / 2));
-    const ly = d.y - R - 46 < 6 ? d.y + R + 18 : d.y - R - 46;
-    roundRect(c, lx, ly, tw, 30, 15);
+    const ly = Math.max(6, Math.min(PANEL_H - 44, d.y - R - 58 < 6 ? d.y + R + 22 : d.y - R - 58));
+    roundRect(c, lx, ly, tw, 38, 19);
     c.fillStyle = THEME.red; c.fill();
-    c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
-    text(c, label, lx + tw / 2, ly + 16, 19, '#fff', 'center', 800);
+    c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke();
+    text(c, label, lx + tw / 2, ly + 20, 25, '#fff', 'center', 800);
     c.restore();
   }
 

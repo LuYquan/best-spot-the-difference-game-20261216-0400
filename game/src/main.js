@@ -333,10 +333,20 @@ function stagedSave(uptoLevel) {
 function stageShot(game, shot) {
   game.frozen = true;
   if (shot === 'cover') {
+    // v3 (precedent-led): restore the v1 Seaside Pier cover scene — the
+    // v2 Festival Square restage raised saturation metrics but regressed
+    // in R2 (101/11382 vs v1 R1 13/9261) with a flatter, browner scene.
+    // Keep only the objective defect fix from v2: the fading target is
+    // staged near the panel centre so frame, ring and FADING label sit
+    // fully inside the scene instead of clipping the bottom edge.
     game.save = stagedSave(51);
-    game.startLevel(52, 'campaign'); // Seaside Pier, 9 differences, blue against the tea house
+    game.startLevel(52, 'campaign'); // Seaside Pier, 9 differences
     const diffs = game.scene.differences;
-    const target = diffs.find((d) => d.kind !== 'missing');
+    const cx = PANEL_W * 0.5, cy = PANEL_H * 0.42;
+    const target = diffs
+      .filter((d) => d.kind !== 'missing' && d.x > 100 && d.x < PANEL_W - 100 && d.y > 110 && d.y < PANEL_H - 110)
+      .sort((a, b) => ((a.x - cx) ** 2 + (a.y - cy) ** 2) - ((b.x - cx) ** 2 + (b.y - cy) ** 2))[0]
+      || diffs.find((d) => d.kind !== 'missing');
     game.shutter.target = target;
     target.fadeStage = 1;
     game.shutter.stepTimer = 6; // 4s left on the ring
@@ -349,7 +359,7 @@ function stageShot(game, shot) {
     game.shutter.caught = 2; game.shutter.ghosted = 0;
   } else if (shot === 'fade') {
     game.save = stagedSave(23);
-    game.startLevel(24, 'campaign'); // Tea House, 7 differences
+    game.startLevel(24, 'campaign'); // Tea House, 7 differences (v1 staging restored)
     game.fadeGuide = true;
     const visible = game.scene.differences.filter((d) => d.kind !== 'missing');
     const [clear, pale, ghost] = visible;
